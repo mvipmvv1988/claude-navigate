@@ -1,0 +1,73 @@
+{
+ "_about": "Source of truth for the skill-router skill. Edit here, then run: python build.py (rewrites the map in SKILL.md and network.html, re-checks tools). This file is an example: replace the domains with your own installed skills.",
+ "tools": {
+  "python": {
+   "check": ["python", "--version"],
+   "fix": "On Windows use `python`, not `python3` (python3 is the Microsoft Store stub)."
+  },
+  "node": {
+   "check": ["node", "--version"]
+  },
+  "ffmpeg": {
+   "check": ["ffmpeg", "-version"],
+   "fix": "Needed by every video skill. Install it before routing a video job."
+  },
+  "git": {
+   "check": ["git", "--version"]
+  }
+ },
+ "domains": [
+  {
+   "id": "web",
+   "lead": "frontend-design",
+   "skills": {
+    "frontend-design": { "role": "lead: aesthetic direction, typography and layout for any page or screen" },
+    "impeccable": { "role": "critique, audit and polish an interface that already exists" },
+    "make-interfaces-feel-better": { "role": "the last mile: spacing, states, micro-detail" },
+    "60fps-animation": { "role": "fix janky CSS: transform/opacity only, FLIP", "needs": ["node"] },
+    "accessible-animation": { "role": "prefers-reduced-motion tiers" }
+   },
+   "chains": [["frontend-design", "make-interfaces-feel-better", "impeccable"]],
+   "prefer": [
+    "frontend-design leads any new page; impeccable only reviews what already exists",
+    "Load accessible-animation before shipping any motion, whichever skill wrote it"
+   ],
+   "rules": []
+  },
+  {
+   "id": "video",
+   "lead": "cinetic",
+   "skills": {
+    "cinetic": { "role": "lead: concept, beat-locked timeline, render and self-critique for any video", "needs": ["node", "ffmpeg", "python"] },
+    "remotion-video-creation": { "role": "Remotion API reference, open alongside cinetic when the build is Remotion", "needs": ["node"] },
+    "manim-video": { "role": "math and technical explainers with animated diagrams", "needs": ["python", "ffmpeg"] }
+   },
+   "chains": [["cinetic", "remotion-video-creation"]],
+   "prefer": [
+    "manim-video for equations and step-by-step diagrams; cinetic for brand and promo motion"
+   ],
+   "rules": []
+  },
+  {
+   "id": "build",
+   "lead": "spec-driven-development",
+   "skills": {
+    "spec-driven-development": { "role": "lead for a new feature: spec before code" },
+    "writing-plans": { "role": "turn a spec into a step plan" },
+    "incremental-implementation": { "role": "build in small verified slices" },
+    "systematic-debugging": { "role": "lead for bugs: root cause before fixes" },
+    "verification-before-completion": { "role": "prove it works before saying done (always last)" },
+    "code-review-and-quality": { "role": "multi-axis review of a change", "needs": ["git"] }
+   },
+   "chains": [
+    ["spec-driven-development", "writing-plans", "incremental-implementation", "verification-before-completion"],
+    ["systematic-debugging", "verification-before-completion"]
+   ],
+   "prefer": [
+    "A bug is systematic-debugging, not spec-driven-development, however it was reported",
+    "End every real job with verification-before-completion"
+   ],
+   "rules": []
+  }
+ ]
+}

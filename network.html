@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill network</title>
+<style>
+:root{--ground:#0e0d0c;--surface:#181716;--rule:#2a2826;--text:#fff;--muted:#b4b4b4;--faint:#7d7b78;--accent:#4cb3f0;--negative:#e5566f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ground);color:var(--text);font:14px/1.6 "IBM Plex Sans Arabic",system-ui,"Segoe UI",sans-serif;overflow:hidden}
+header{position:fixed;inset:0 0 auto 0;padding:14px 16px;display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;pointer-events:none}
+h1{font-size:17px;font-weight:600;margin:0}
+.key{display:flex;gap:14px;color:var(--muted);font-size:12px}
+.key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px;vertical-align:middle}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#card{position:fixed;inset:auto 16px 16px 16px;max-width:520px;margin-inline-start:auto;background:var(--surface);border-radius:16px;padding:14px 16px;display:none}
+#card b{display:block;direction:ltr;text-align:right;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+#card p{margin:6px 0 0;color:var(--muted);direction:ltr;text-align:left}
+#card .bad{color:var(--negative)}
+</style>
+</head>
+<body>
+<header><h1>Skill network</h1>
+<div class="key"><span><i style="background:var(--accent)"></i>domain lead</span><span><i style="background:var(--muted)"></i>ready</span><span><i style="background:var(--negative)"></i>missing a tool</span><span>blue line = chain order</span></div></header>
+<canvas id="c"></canvas>
+<div id="card"></div>
+<script>
+const DATA = {"nodes": [{"id": "d:web", "label": "web", "kind": "domain"}, {"id": "frontend-design", "label": "frontend-design", "kind": "lead", "role": "lead: aesthetic direction, typography and layout for any page or screen", "bad": [], "domain": "web"}, {"id": "impeccable", "label": "impeccable", "kind": "skill", "role": "critique, audit and polish an interface that already exists", "bad": [], "domain": "web"}, {"id": "make-interfaces-feel-better", "label": "make-interfaces-feel-better", "kind": "skill", "role": "the last mile: spacing, states, micro-detail", "bad": [], "domain": "web"}, {"id": "60fps-animation", "label": "60fps-animation", "kind": "skill", "role": "fix janky CSS: transform/opacity only, FLIP", "bad": [], "domain": "web"}, {"id": "accessible-animation", "label": "accessible-animation", "kind": "skill", "role": "prefers-reduced-motion tiers", "bad": [], "domain": "web"}, {"id": "d:video", "label": "video", "kind": "domain"}, {"id": "cinetic", "label": "cinetic", "kind": "lead", "role": "lead: concept, beat-locked timeline, render and self-critique for any video", "bad": [], "domain": "video"}, {"id": "remotion-video-creation", "label": "remotion-video-creation", "kind": "skill", "role": "Remotion API reference, open alongside cinetic when the build is Remotion", "bad": [], "domain": "video"}, {"id": "manim-video", "label": "manim-video", "kind": "skill", "role": "math and technical explainers with animated diagrams", "bad": [], "domain": "video"}, {"id": "d:build", "label": "build", "kind": "domain"}, {"id": "spec-driven-development", "label": "spec-driven-development", "kind": "lead", "role": "lead for a new feature: spec before code", "bad": [], "domain": "build"}, {"id": "writing-plans", "label": "writing-plans", "kind": "skill", "role": "turn a spec into a step plan", "bad": [], "domain": "build"}, {"id": "incremental-implementation", "label": "incremental-implementation", "kind": "skill", "role": "build in small verified slices", "bad": [], "domain": "build"}, {"id": "systematic-debugging", "label": "systematic-debugging", "kind": "skill", "role": "lead for bugs: root cause before fixes", "bad": [], "domain": "build"}, {"id": "verification-before-completion", "label": "verification-before-completion", "kind": "skill", "role": "prove it works before saying done (always last)", "bad": [], "domain": "build"}, {"id": "code-review-and-quality", "label": "code-review-and-quality", "kind": "skill", "role": "multi-axis review of a change", "bad": [], "domain": "build"}], "links": [{"s": "d:web", "t": "frontend-design", "kind": "member"}, {"s": "d:web", "t": "impeccable", "kind": "member"}, {"s": "d:web", "t": "make-interfaces-feel-better", "kind": "member"}, {"s": "d:web", "t": "60fps-animation", "kind": "member"}, {"s": "d:web", "t": "accessible-animation", "kind": "member"}, {"s": "frontend-design", "t": "make-interfaces-feel-better", "kind": "chain"}, {"s": "make-interfaces-feel-better", "t": "impeccable", "kind": "chain"}, {"s": "d:video", "t": "cinetic", "kind": "member"}, {"s": "d:video", "t": "remotion-video-creation", "kind": "member"}, {"s": "d:video", "t": "manim-video", "kind": "member"}, {"s": "cinetic", "t": "remotion-video-creation", "kind": "chain"}, {"s": "d:build", "t": "spec-driven-development", "kind": "member"}, {"s": "d:build", "t": "writing-plans", "kind": "member"}, {"s": "d:build", "t": "incremental-implementation", "kind": "member"}, {"s": "d:build", "t": "systematic-debugging", "kind": "member"}, {"s": "d:build", "t": "verification-before-completion", "kind": "member"}, {"s": "d:build", "t": "code-review-and-quality", "kind": "member"}, {"s": "spec-driven-development", "t": "writing-plans", "kind": "chain"}, {"s": "writing-plans", "t": "incremental-implementation", "kind": "chain"}, {"s": "incremental-implementation", "t": "verification-before-completion", "kind": "chain"}, {"s": "systematic-debugging", "t": "verification-before-completion", "kind": "chain"}]};
+const cv = document.getElementById("c"), ctx = cv.getContext("2d"), card = document.getElementById("card");
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const C = { accent: css("--accent"), muted: css("--muted"), faint: css("--faint"), neg: css("--negative"), rule: css("--rule"), text: css("--text") };
+let W, H, dpr, scale = 1, ox = 0, oy = 0;
+const byId = new Map();
+DATA.nodes.forEach((n, i) => { const a = i * 2.399; n.x = Math.cos(a) * (40 + i * 3); n.y = Math.sin(a) * (40 + i * 3); n.vx = n.vy = 0; n.r = n.kind === "domain" ? 9 : n.kind === "lead" ? 6 : 4; byId.set(n.id, n); });
+const links = DATA.links.map((l) => ({ ...l, a: byId.get(l.s), b: byId.get(l.t) })).filter((l) => l.a && l.b);
+function resize() { dpr = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
+addEventListener("resize", resize); resize();
+// Plain force layout: repulsion, springs, gentle pull to the centre.
+function step() {
+  const N = DATA.nodes;
+  for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) {
+    const p = N[i], q = N[j]; let dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy + 0.01;
+    const ch = (p.kind === "domain" ? 4 : 1) * (q.kind === "domain" ? 4 : 1); if (d2 > 90000 * (ch > 4 ? 4 : 1)) continue; const f = 900 * ch / d2; dx *= f; dy *= f; p.vx -= dx; p.vy -= dy; q.vx += dx; q.vy += dy;
+  }
+  for (const l of links) {
+    const want = l.kind === "member" ? (l.a.kind === "domain" ? 70 : 50) : 40, k = l.kind === "member" ? 0.02 : 0.008;
+    const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, d = Math.hypot(dx, dy) || 1, f = (d - want) * k;
+    l.a.vx += dx / d * f; l.a.vy += dy / d * f; l.b.vx -= dx / d * f; l.b.vy -= dy / d * f;
+  }
+  for (const n of N) { const tall = H > W * 1.2; n.vx -= n.x * (tall ? 0.004 : 0.002); n.vy -= n.y * (tall ? 0.0012 : 0.002); n.vx *= 0.82; n.vy *= 0.82; if (n !== drag) { n.x += n.vx; n.y += n.vy; } }
+}
+let picked = null, drag = null, pan = null;
+function fit() {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const n of DATA.nodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+  scale = Math.min(W / (x1 - x0 + 160), (H - 120) / (y1 - y0 + 80)); ox = W / 2 - (x0 + x1) / 2 * scale; oy = H / 2 + 20 - (y0 + y1) / 2 * scale;
+}
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(scale, scale);
+  const near = picked ? new Set(links.filter((l) => l.a === picked || l.b === picked).flatMap((l) => [l.a, l.b])) : null;
+  for (const l of links) {
+    ctx.strokeStyle = l.kind === "chain" ? C.accent : C.rule; ctx.globalAlpha = near && !(near.has(l.a) && near.has(l.b)) ? 0.15 : l.kind === "chain" ? 0.8 : 1;
+    ctx.lineWidth = (l.kind === "chain" ? 1.6 : 1) / scale * 1.2; ctx.beginPath(); ctx.moveTo(l.a.x, l.a.y); ctx.lineTo(l.b.x, l.b.y); ctx.stroke();
+  }
+  for (const n of DATA.nodes) {
+    ctx.globalAlpha = near && !near.has(n) ? 0.25 : 1;
+    ctx.fillStyle = n.kind === "domain" ? C.text : n.bad?.length ? C.neg : n.kind === "lead" ? C.accent : C.muted;
+    ctx.beginPath(); ctx.arc(n.x, n.y, (n.r * 0.7 + 1) / scale, 0, 7); ctx.fill();
+    const show = n.kind === "domain" || scale > 2.2 || (near && near.has(n));
+    if (show) { ctx.fillStyle = n.kind === "domain" ? C.text : C.muted; ctx.font = `${n.kind === "domain" ? 600 : 400} ${(n.kind === "domain" ? 13 : 11) / scale}px "IBM Plex Sans Arabic",system-ui`; ctx.textAlign = "center"; const w = ctx.measureText(n.label).width / 2 + 6 / scale; ctx.fillText(n.label, Math.min(Math.max(n.x, -ox / scale + w), (W - ox) / scale - w), n.y - (n.r + 6) / scale); }
+  }
+  ctx.restore();
+}
+let t = 0; (function loop() { if (t < 600) { step(); if (++t % 30 === 0 || t < 5) fit(); } draw(); requestAnimationFrame(loop); })();
+const world = (e) => ({ x: (e.clientX - ox) / scale, y: (e.clientY - oy) / scale });
+const hit = (p) => DATA.nodes.reduce((best, n) => { const d = Math.hypot(n.x - p.x, n.y - p.y) * scale; return d < 18 && (!best || d < best.d) ? { n, d } : best; }, null)?.n;
+cv.addEventListener("pointerdown", (e) => { const p = world(e), n = hit(p); cv.setPointerCapture(e.pointerId); if (n) { drag = n; select(n); } else { pan = { x: e.clientX - ox, y: e.clientY - oy }; select(null); } });
+cv.addEventListener("pointermove", (e) => { if (drag) { const p = world(e); drag.x = p.x; drag.y = p.y; t = Math.min(t, 500); } else if (pan) { ox = e.clientX - pan.x; oy = e.clientY - pan.y; t = 600; } });
+cv.addEventListener("pointerup", () => { drag = pan = null; });
+cv.addEventListener("wheel", (e) => { e.preventDefault(); const k = Math.exp(-e.deltaY * 0.0015); ox = e.clientX - (e.clientX - ox) * k; oy = e.clientY - (e.clientY - oy) * k; scale *= k; t = 600; }, { passive: false });
+function select(n) {
+  picked = n; if (!n) { card.style.display = "none"; return; }
+  card.replaceChildren(); const b = document.createElement("b"); b.textContent = n.label; card.append(b);
+  const dom = DATA.nodes.find((d) => d.id === "d:" + n.domain);
+  if (n.kind !== "domain") { const p = document.createElement("p"); p.style.color = n.bad?.length ? "" : "var(--text)";
+    p.className = n.bad?.length ? "bad" : ""; p.textContent = (n.kind === "lead" ? "lead of " : "in ") + dom.label + " · " + (n.bad?.length ? "missing tool: " + n.bad.join(', ') : "ready"); card.append(p); }
+  if (n.role) { const p = document.createElement("p"); p.textContent = n.role; card.append(p); }
+  card.style.display = "block";
+}
+</script>
+</body>
+</html>
