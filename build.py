@@ -1,4 +1,4 @@
-"""Rebuild the skill-router map: check every tool, find unmapped skills, rewrite SKILL.md and network.html.
+"""Rebuild the Claude Navigate map: check every tool, find unmapped skills, rewrite SKILL.md and network.html.
 
 Run: python build.py          (exit 1 if a mapped tool is broken or an installed skill is unmapped)
 """

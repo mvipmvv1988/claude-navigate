@@ -1,4 +1,4 @@
-# Claude skill router
+# Claude Navigate
 
 A Claude Code skill that tells Claude **which skill to use**, when you have too many of them to fit in a
 description match.
@@ -15,8 +15,8 @@ through a render.
 ## Install
 
 ```
-git clone https://github.com/<you>/claude-skill-router ~/.claude/skills/skill-router
-cd ~/.claude/skills/skill-router
+git clone https://github.com/<you>/claude-navigate ~/.claude/skills/claude-navigate
+cd ~/.claude/skills/claude-navigate
 python build.py
 ```
 
